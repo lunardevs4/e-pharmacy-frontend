@@ -60,15 +60,15 @@ describe('Pharmacy Registry', () => {
   it('renders the pharmacy list', async () => {
     renderWithRouter(<PharmacyRegistry />)
     await waitFor(() => {
-      expect(screen.getByText(/Kigali National Pharmacy/i)).toBeInTheDocument()
+      expect(screen.getAllByText(/Kigali National Pharmacy/i).length).toBeGreaterThan(0)
     })
   })
 
   it('shows all pharmacy statuses', async () => {
     renderWithRouter(<PharmacyRegistry />)
     await waitFor(() => {
-      expect(screen.getByText(/MedPlus Heights/i)).toBeInTheDocument()
-      expect(screen.getByText(/Rwanda Central Pharma/i)).toBeInTheDocument()
+      expect(screen.getAllByText(/MedPlus Heights/i).length).toBeGreaterThan(0)
+      expect(screen.getAllByText(/Rwanda Central Pharma/i).length).toBeGreaterThan(0)
     })
   })
 
@@ -76,14 +76,15 @@ describe('Pharmacy Registry', () => {
     const { userEvent: ue } = await import('@testing-library/user-event')
     const user = ue.setup()
     renderWithRouter(<PharmacyRegistry />)
-    await waitFor(() => screen.getByText(/Kigali National Pharmacy/i))
+    await waitFor(() => expect(screen.getAllByText(/Kigali National Pharmacy/i).length).toBeGreaterThan(0))
 
     const inputs = screen.getAllByRole('textbox')
     const searchInput = inputs[0]
     if (searchInput) {
       await user.type(searchInput, 'MedPlus')
       await waitFor(() => {
-        expect(screen.queryByText(/Kigali National Pharmacy/i)).toBeFalsy()
+        expect(screen.getByText(/1\s*Match\(es\)/i)).toBeInTheDocument()
+        expect(screen.getAllByText(/MedPlus Heights/i).length).toBeGreaterThan(0)
       })
     }
   })

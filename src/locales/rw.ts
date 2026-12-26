@@ -261,7 +261,6 @@ export const rw: Record<keyof typeof en, string> = {
   'error.cancelReservation': 'Ntitubashije gusiba iryo mabwiriza. Bishobora kuba byakozwe.',
   'error.createReminder': 'Ntitubashije kubika ibimenyetso by\'ubwiza. Ongera ugerageze.',
   'error.deleteReminder': 'Ntitubashije gusiba iryo bikoresha. Ongera ugerageze.',
-  'error.markTakenFailed': 'Ntitubashije gushigikiriza ibyo hari byakoreshejwe. Ongera ugerageze.',
   'error.searchFailed': 'Ntitubashije kugena ibintu uri kugura. Reba interineti yawe kandi ugerageze nanone.',
   'error.locationUnavailable': 'Ntitubashije kumenya aho uri. Amakuru yo kugena ashobora kuba atari hafi.',
   'error.prescriptionRequired': 'Ibimenyetso by\'ubumuga byakoreshejwe. Nyamuneka wiryamo.',

@@ -44,9 +44,9 @@ vi.mock('@/services/insurance-api', () => ({
 
 vi.mock('@/services/medicine-api', () => ({
   MedicineApi: {
-    searchMedicines: vi.fn(),
-    getMedicineById: vi.fn(),
-    getMedicineStock: vi.fn(),
+    searchNearbyPharmacies: vi.fn(),
+    getMedicineDetails: vi.fn(),
+    getMedicineAvailability: vi.fn(),
     getFavouriteMedicines: vi.fn().mockResolvedValue([]),
     getFavouritePharmacies: vi.fn().mockResolvedValue([]),
     getSearchHistory: vi.fn().mockResolvedValue([]),
@@ -56,32 +56,58 @@ vi.mock('@/services/medicine-api', () => ({
   },
 }))
 
-const mockMedicines = [
+const mockSearchResults = [
   {
-    id: 'med-1',
-    name: 'Amoxicillin 500mg',
-    genericName: 'Amoxicillin',
-    category: 'Antibiotics',
-    dosage: '500mg',
-    form: 'Capsule',
-    prescriptionRequired: true,
-    totalStock: 150,
-    pharmacyCount: 3,
-    minPrice: 1200,
-    maxPrice: 1500,
+    pharmacyId: 'pharm-1',
+    pharmacyName: 'Kigali City Pharmacy',
+    pharmacyAddress: 'KG 11 Ave, Kigali',
+    phone: '+250788111222',
+    lat: -1.9441,
+    lng: 30.0619,
+    distance: 1.2,
+    stock: 150,
+    price: 1200,
+    rating: 4.8,
+    insuranceAccepted: ['RAMA'],
+    medicine: {
+      id: 'med-1',
+      name: 'Amoxicillin 500mg',
+      genericName: 'Amoxicillin',
+      category: 'Antibiotics',
+      dosage: '500mg',
+      form: 'Capsule',
+      prescriptionRequired: true,
+      totalStock: 150,
+      pharmacyCount: 3,
+      minPrice: 1200,
+      maxPrice: 1500,
+    },
   },
   {
-    id: 'med-2',
-    name: 'Paracetamol 500mg',
-    genericName: 'Paracetamol',
-    category: 'Analgesics',
-    dosage: '500mg',
-    form: 'Tablet',
-    prescriptionRequired: false,
-    totalStock: 320,
-    pharmacyCount: 5,
-    minPrice: 500,
-    maxPrice: 700,
+    pharmacyId: 'pharm-2',
+    pharmacyName: 'Hope Pharmacy',
+    pharmacyAddress: 'KN 5 Rd, Kigali',
+    phone: '+250788333444',
+    lat: -1.95,
+    lng: 30.07,
+    distance: 2.1,
+    stock: 320,
+    price: 500,
+    rating: 4.5,
+    insuranceAccepted: ['RAMA'],
+    medicine: {
+      id: 'med-2',
+      name: 'Paracetamol 500mg',
+      genericName: 'Paracetamol',
+      category: 'Analgesics',
+      dosage: '500mg',
+      form: 'Tablet',
+      prescriptionRequired: false,
+      totalStock: 320,
+      pharmacyCount: 5,
+      minPrice: 500,
+      maxPrice: 700,
+    },
   },
 ]
 
@@ -95,7 +121,7 @@ const renderComponent = () =>
 describe('MedicineSearch Page Component', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(MedicineApi.searchMedicines).mockResolvedValue(mockMedicines as any)
+    vi.mocked(MedicineApi.searchNearbyPharmacies).mockResolvedValue(mockSearchResults as any)
   })
 
   it('renders search input, popular tags, and filter options', async () => {
@@ -124,14 +150,14 @@ describe('MedicineSearch Page Component', () => {
     if (form) fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(MedicineApi.searchMedicines).toHaveBeenCalledWith('Amox', '', false)
+      expect(MedicineApi.searchNearbyPharmacies).toHaveBeenCalledWith('Amox', '', expect.any(Number), expect.any(Number), 10, null)
       expect(screen.getByText('Amoxicillin 500mg')).toBeInTheDocument()
       expect(screen.getByText('Paracetamol 500mg')).toBeInTheDocument()
     })
   })
 
   it('displays empty state with helpful tips when no medicines match', async () => {
-    vi.mocked(MedicineApi.searchMedicines).mockResolvedValue([])
+    vi.mocked(MedicineApi.searchNearbyPharmacies).mockResolvedValue([])
 
     renderComponent()
     const input = screen.getByRole('textbox', { name: /search medicine name/i })
@@ -141,14 +167,12 @@ describe('MedicineSearch Page Component', () => {
     if (form) fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(screen.getByText('No medicines found')).toBeInTheDocument()
-      expect(screen.getByText(/we couldn't find any medications matching/i)).toBeInTheDocument()
-      expect(screen.getByText(/check spelling/i)).toBeInTheDocument()
+      expect(screen.getByText(/no pharmacies found matching the search criteria/i)).toBeInTheDocument()
     })
   })
 
   it('displays patient-friendly error fallback when search API fails', async () => {
-    vi.mocked(MedicineApi.searchMedicines).mockRejectedValue(new Error('InternalServerError: database connection failure'))
+    vi.mocked(MedicineApi.searchNearbyPharmacies).mockRejectedValue(new Error('InternalServerError: database connection failure'))
 
     renderComponent()
     const input = screen.getByRole('textbox', { name: /search medicine name/i })
@@ -166,7 +190,7 @@ describe('MedicineSearch Page Component', () => {
 
   it('distinguishes network/offline error and displays retry button', async () => {
     const networkErr = new TypeError('Failed to fetch')
-    vi.mocked(MedicineApi.searchMedicines).mockRejectedValue(networkErr)
+    vi.mocked(MedicineApi.searchNearbyPharmacies).mockRejectedValue(networkErr)
 
     renderComponent()
     const input = screen.getByRole('textbox', { name: /search medicine name/i })
@@ -184,9 +208,9 @@ describe('MedicineSearch Page Component', () => {
 
   it('retries search with preserved parameters when retry button is clicked', async () => {
     const networkErr = new TypeError('Failed to fetch')
-    vi.mocked(MedicineApi.searchMedicines)
+    vi.mocked(MedicineApi.searchNearbyPharmacies)
       .mockRejectedValueOnce(networkErr)
-      .mockResolvedValueOnce(mockMedicines as any)
+      .mockResolvedValueOnce(mockSearchResults as any)
 
     renderComponent()
     const input = screen.getByRole('textbox', { name: /search medicine name/i })
@@ -203,7 +227,7 @@ describe('MedicineSearch Page Component', () => {
     fireEvent.click(retryBtn)
 
     await waitFor(() => {
-      expect(MedicineApi.searchMedicines).toHaveBeenCalledTimes(2)
+      expect(MedicineApi.searchNearbyPharmacies).toHaveBeenCalledTimes(2)
       expect(screen.getByText('Amoxicillin 500mg')).toBeInTheDocument()
     })
   })
@@ -214,14 +238,14 @@ describe('MedicineSearch Page Component', () => {
     fireEvent.click(tagBtn)
 
     await waitFor(() => {
-      expect(MedicineApi.searchMedicines).toHaveBeenCalledWith('Paracetamol', '', false)
+      expect(MedicineApi.searchNearbyPharmacies).toHaveBeenCalledWith('Paracetamol', '', expect.any(Number), expect.any(Number), 10, null)
       expect(screen.getByRole('textbox', { name: /search medicine name/i })).toHaveValue('Paracetamol')
     })
   })
 
   it('shows loading skeleton while search request is pending', async () => {
     let resolvePromise: any
-    vi.mocked(MedicineApi.searchMedicines).mockReturnValue(
+    vi.mocked(MedicineApi.searchNearbyPharmacies).mockReturnValue(
       new Promise((res) => {
         resolvePromise = res
       })
@@ -234,9 +258,11 @@ describe('MedicineSearch Page Component', () => {
     const form = input.closest('form')
     if (form) fireEvent.submit(form)
 
-    expect(screen.getByTestId('loading-skeleton')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByTestId('loading-skeleton')).toBeInTheDocument()
+    })
 
-    resolvePromise(mockMedicines)
+    resolvePromise(mockSearchResults)
     await waitFor(() => {
       expect(screen.queryByTestId('loading-skeleton')).not.toBeInTheDocument()
       expect(screen.getByText('Amoxicillin 500mg')).toBeInTheDocument()
@@ -244,7 +270,7 @@ describe('MedicineSearch Page Component', () => {
   })
 
   it('preserves search query text and filter states across errors', async () => {
-    vi.mocked(MedicineApi.searchMedicines).mockRejectedValue(new Error('Network error'))
+    vi.mocked(MedicineApi.searchNearbyPharmacies).mockRejectedValue(new Error('Network error'))
 
     renderComponent()
     const input = screen.getByRole('textbox', { name: /search medicine name/i })

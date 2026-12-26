@@ -18,9 +18,7 @@ interface Reminder {
   notes: string
   pharmacistInstructions: string
   isActive: boolean
-  lastTaken: string | null
   nextDose: string | null
-  takenHistory?: Array<{ time: string; date: string }>
 }
 
 export default function PatientReminders() {

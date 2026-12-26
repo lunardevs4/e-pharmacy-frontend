@@ -56,7 +56,7 @@ const STATUS_STYLES: Record<ResStatus, string> = {
 const normalizeReservation = (item: ReservationApiItem): Reservation => {
   const statusStr = String(item.status || 'PENDING').toUpperCase()
   let status: ResStatus = 'PENDING'
-  if (statusStr.includes('READY')) status = 'READY'
+  if (statusStr.includes('READY') || statusStr.includes('CONFIRM')) status = 'READY'
   else if (statusStr.includes('COLLECT')) status = 'COLLECTED'
   else if (statusStr.includes('EXPIR')) status = 'EXPIRED'
   else if (statusStr.includes('CANCEL')) status = 'CANCELLED'

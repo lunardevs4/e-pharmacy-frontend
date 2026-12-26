@@ -43,9 +43,9 @@ vi.mock('@/services/insurance-api', () => ({
 
 vi.mock('@/services/medicine-api', () => ({
   MedicineApi: {
-    searchMedicines: vi.fn(),
-    getMedicineById: vi.fn(),
-    getMedicineStock: vi.fn(),
+    searchNearbyPharmacies: vi.fn(),
+    getMedicineDetails: vi.fn(),
+    getMedicineAvailability: vi.fn(),
     createReservation: vi.fn(),
     uploadPrescription: vi.fn(),
     createPrescription: vi.fn(),
@@ -99,6 +99,7 @@ const mockStock = [
     stock: 10,
     price: 1500,
     rating: 4.8,
+    isOpen: true,
     insuranceAccepted: ['RAMA'],
     insuranceCoverage: {
       hasAgreement: true,
@@ -120,8 +121,12 @@ const renderPage = () =>
 describe('Medicine Reservation Workflow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(MedicineApi.searchMedicines).mockResolvedValue(mockMedicines as any)
-    vi.mocked(MedicineApi.getMedicineStock).mockResolvedValue(mockStock as any)
+    vi.mocked(MedicineApi.searchNearbyPharmacies).mockImplementation(async (query: string) => {
+      const med =
+        mockMedicines.find((m) => m.name.toLowerCase().includes((query || '').toLowerCase())) ||
+        mockMedicines[0]
+      return [{ ...mockStock[0], medicine: med }] as any
+    })
   })
 
   const openReservationModal = async (medName = 'Paracetamol 500mg') => {
@@ -134,17 +139,11 @@ describe('Medicine Reservation Workflow', () => {
 
     await waitFor(() => {
       expect(screen.getByText(medName)).toBeInTheDocument()
+      expect(screen.getAllByText('Kigali City Pharmacy').length).toBeGreaterThan(0)
     })
 
-    const viewStockBtns = screen.getAllByRole('button', { name: /check inventory/i })
-    fireEvent.click(viewStockBtns[0])
-
-    await waitFor(() => {
-      expect(screen.getByText('Kigali City Pharmacy')).toBeInTheDocument()
-    })
-
-    const reserveBtn = screen.getByRole('button', { name: /^reserve$/i })
-    fireEvent.click(reserveBtn)
+    const reserveBtns = screen.getAllByRole('button', { name: /^reserve$/i })
+    fireEvent.click(reserveBtns[0])
 
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -197,7 +196,7 @@ describe('Medicine Reservation Workflow', () => {
     await openReservationModal('Amoxicillin 500mg')
 
     expect(screen.getByTestId('prescription-uploader')).toBeInTheDocument()
-    expect(screen.getByText(/prescription required/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/prescription required/i).length).toBeGreaterThan(0)
 
     const confirmBtn = screen.getByTestId('confirm-reservation-btn')
     fireEvent.click(confirmBtn)

@@ -22,17 +22,18 @@ vi.mock('@/store/languageStore', () => ({
   }),
 }))
 
-const MOCK_USERS = [
-  { id: 'u-1', name: 'Alice Mukamana',  email: 'alice@test.com',    role: 'PATIENT',   isActive: true,  createdAt: new Date().toISOString() },
-  { id: 'u-2', name: 'Bob Habimana',    email: 'bob@pharmacy.com',  role: 'PHARMACY',  isActive: true,  createdAt: new Date().toISOString() },
-  { id: 'u-3', name: 'Carol Ingabire',  email: 'carol@gov.rw',      role: 'GOVERNMENT',isActive: false, createdAt: new Date().toISOString() },
-]
-
-const MOCK_AUDIT = [
-  { id: 'al-1', action: 'CREATE', entityType: 'MEDICINE',     createdAt: new Date().toISOString(), user: { email: 'alice@test.com' } },
-  { id: 'al-2', action: 'UPDATE', entityType: 'RESERVATION',  createdAt: new Date().toISOString(), user: { email: 'bob@pharmacy.com' } },
-  { id: 'al-3', action: 'DELETE', entityType: 'USER',         createdAt: new Date().toISOString(), user: { email: 'admin@epharmacy.test' } },
-]
+const { MOCK_USERS, MOCK_AUDIT } = vi.hoisted(() => ({
+  MOCK_USERS: [
+    { id: 'u-1', firstName: 'Alice', lastName: 'Mukamana',  email: 'alice@test.com',    role: 'PATIENT',   isActive: true,  createdAt: new Date().toISOString() },
+    { id: 'u-2', firstName: 'Bob',   lastName: 'Habimana',  email: 'bob@pharmacy.com',  role: 'PHARMACY',  isActive: true,  createdAt: new Date().toISOString() },
+    { id: 'u-3', firstName: 'Carol', lastName: 'Ingabire',  email: 'carol@gov.rw',      role: 'GOVERNMENT',isActive: false, createdAt: new Date().toISOString() },
+  ],
+  MOCK_AUDIT: [
+    { id: 'al-1', action: 'CREATE', entityType: 'MEDICINE',     createdAt: new Date().toISOString(), user: { email: 'alice@test.com' } },
+    { id: 'al-2', action: 'UPDATE', entityType: 'RESERVATION',  createdAt: new Date().toISOString(), user: { email: 'bob@pharmacy.com' } },
+    { id: 'al-3', action: 'DELETE', entityType: 'USER',         createdAt: new Date().toISOString(), user: { email: 'admin@epharmacy.test' } },
+  ],
+}))
 
 vi.mock('@/api/client', () => ({
   apiClient: {
@@ -47,9 +48,32 @@ vi.mock('@/api/client', () => ({
   },
 }))
 
+vi.mock('react-chartjs-2', () => ({
+  Bar: () => <div data-testid="mock-bar-chart" />,
+  Doughnut: () => <div data-testid="mock-doughnut-chart" />,
+  Line: () => <div data-testid="mock-line-chart" />,
+}))
+
+vi.mock('@/services/user-api', () => ({
+  UserApi: {
+    getUsers: vi.fn().mockResolvedValue(MOCK_USERS),
+    createUser: vi.fn().mockResolvedValue({}),
+    updateUserStatus: vi.fn().mockResolvedValue({}),
+    deleteUser: vi.fn().mockResolvedValue({}),
+  },
+}))
+
+vi.mock('@/services/medicine-api', () => ({
+  MedicineApi: {
+    getMedicines: vi.fn().mockResolvedValue([]),
+  },
+}))
+
 vi.mock('@/services/auth-api', () => ({
   AuthApi: {
     getAuditLogs: vi.fn().mockResolvedValue(MOCK_AUDIT),
+    getGovernmentAuditLogs: vi.fn().mockResolvedValue(MOCK_AUDIT),
+    getAllPharmacies: vi.fn().mockResolvedValue([]),
     getPlatformReport: vi.fn().mockResolvedValue({}),
   },
 }))
@@ -112,9 +136,9 @@ describe('Admin Audit Logs', () => {
     renderWithRouter(<AdminAuditLogs />)
     await waitFor(() => {
       // At least one action type should appear
-      const createEl = screen.queryByText(/create/i)
-      const updateEl = screen.queryByText(/update/i)
-      expect(createEl || updateEl).toBeTruthy()
+      const createEls = screen.queryAllByText(/create/i)
+      const updateEls = screen.queryAllByText(/update/i)
+      expect(createEls.length + updateEls.length).toBeGreaterThan(0)
     })
   })
 })

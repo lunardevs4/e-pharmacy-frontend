@@ -141,6 +141,7 @@ export default function MedicineSearch() {
   const [prescriptionPreviewUrl, setPrescriptionPreviewUrl] = useState<string | null>(null)
   const [prescriptionUploadProgress, setPrescriptionUploadProgress] = useState(0)
   const [prescriptionError, setPrescriptionError] = useState<string | null>(null)
+  const [resError, setResError] = useState<{ title: string; message: string; isNetwork?: boolean } | null>(null)
 
   const handlePrescriptionChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -277,9 +278,10 @@ export default function MedicineSearch() {
     if (!selectedMedicine || !selectedPharmacy) return
     setResLoading(true)
     setPrescriptionError(null)
+    setResError(null)
     try {
       if (selectedMedicine.prescriptionRequired && !uploadedPrescription) {
-        setPrescriptionError('Please upload a prescription before continuing.')
+        setPrescriptionError("A valid doctor's prescription is required before reserving this medication.")
         setResLoading(false)
         return
       }
@@ -336,7 +338,26 @@ export default function MedicineSearch() {
 
       setResStep(5)
     } catch (err: any) {
-      setPrescriptionError(err.message || 'Unable to upload the prescription and complete the reservation.')
+      const status = err?.response?.status
+      const msg = String(err?.response?.data?.message || err?.message || '')
+      if (status === 409) {
+        setResError({
+          title: 'Stock Conflict',
+          message: 'The requested quantity is no longer available. Please adjust your quantity and try again.',
+        })
+      } else if (err instanceof TypeError || msg.toLowerCase().includes('fetch') || msg.toLowerCase().includes('network')) {
+        setResError({
+          title: 'Connection Issue',
+          message: 'Could not reach the server. Please check your connection and retry.',
+          isNetwork: true,
+        })
+      } else {
+        setResError({
+          title: 'Reservation Failed',
+          message: msg || 'Unable to complete the reservation. Please try again.',
+        })
+      }
+      setPrescriptionError(msg || 'Unable to upload the prescription and complete the reservation.')
     } finally {
       setResLoading(false)
     }
@@ -348,6 +369,7 @@ export default function MedicineSearch() {
     setSelectedPharmacy(null)
     setQuantity(1)
     setCreatedReservation(null)
+    setResError(null)
     removePrescription()
   }
 
@@ -569,11 +591,31 @@ export default function MedicineSearch() {
               </div>
 
               {loading ? (
-                <>
+                <div data-testid="loading-skeleton" className="space-y-4">
                   <CardSkeleton />
                   <CardSkeleton />
                   <CardSkeleton />
-                </>
+                </div>
+              ) : error ? (
+                <div
+                  data-testid="error-state"
+                  role="alert"
+                  className="bg-red-50 border border-red-200 rounded-xl p-6 text-center space-y-3"
+                >
+                  <AlertCircle className="w-8 h-8 text-red-600 mx-auto" />
+                  <h3 className="text-sm font-bold text-red-900">
+                    {error.toLowerCase().includes('fetch') || error.toLowerCase().includes('network')
+                      ? 'Connection problem — please check your internet connection.'
+                      : 'Unable to complete your search right now. Please try again.'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => handleSearch()}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors"
+                  >
+                    Retry Search
+                  </button>
+                </div>
               ) : groupedResults.length === 0 ? (
                 <div className="bg-white border rounded-xl p-10 text-center text-gray-400 text-xs">
                   No pharmacies found matching the search criteria.
@@ -715,7 +757,12 @@ export default function MedicineSearch() {
             className="portal-modal-backdrop absolute inset-0 bg-gray-900/50 backdrop-blur-sm"
           />
 
-          <div className="portal-modal-panel relative w-full max-w-lg bg-white rounded-2xl border border-gray-255 shadow-2xl overflow-hidden z-[9999] flex flex-col max-h-[90vh]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reserve Medication"
+            className="portal-modal-panel relative w-full max-w-lg bg-white rounded-2xl border border-gray-255 shadow-2xl overflow-hidden z-[9999] flex flex-col max-h-[90vh]"
+          >
             <div className="bg-emerald-950 text-white px-6 py-4 flex items-center justify-between border-b border-emerald-900 flex-shrink-0">
               <div>
                 <h3 className="font-black text-sm">Reserve Medication</h3>
@@ -805,15 +852,17 @@ export default function MedicineSearch() {
                     <div className="flex items-center justify-center space-x-4">
                       <button
                         type="button"
+                        aria-label="Decrease quantity"
                         disabled={quantity <= 1}
                         onClick={() => setQuantity((prev) => prev - 1)}
                         className="w-10 h-10 border border-gray-300 rounded-lg flex items-center justify-center hover:bg-gray-50 disabled:opacity-50 text-gray-600 font-bold"
                       >
                         -
                       </button>
-                      <span className="text-2xl font-black text-gray-900 w-12">{quantity}</span>
+                      <span data-testid="reservation-quantity" className="text-2xl font-black text-gray-900 w-12">{quantity}</span>
                       <button
                         type="button"
+                        aria-label="Increase quantity"
                         disabled={quantity >= selectedPharmacy.stock}
                         onClick={() => setQuantity((prev) => prev + 1)}
                         className="w-10 h-10 border border-gray-300 rounded-lg flex items-center justify-center hover:bg-gray-50 disabled:opacity-50 text-gray-600 font-bold"
@@ -825,6 +874,28 @@ export default function MedicineSearch() {
                       Total stock available: {selectedPharmacy.stock} tablets
                     </p>
                   </div>
+
+                  {resError && (
+                    <div
+                      data-testid="reservation-error-banner"
+                      role="alert"
+                      className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-800 flex items-start justify-between gap-3"
+                    >
+                      <div>
+                        <p className="font-bold">{resError.title}</p>
+                        <p>{resError.message}</p>
+                      </div>
+                      {resError.isNetwork && (
+                        <button
+                          type="button"
+                          onClick={handleConfirmReservation}
+                          className="px-2.5 py-1 bg-red-600 text-white font-bold rounded-lg text-[11px] flex-shrink-0"
+                        >
+                          Retry
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   {selectedMedicine.prescriptionRequired && (
                     <div className="border-t border-gray-150 pt-5">
@@ -843,7 +914,7 @@ export default function MedicineSearch() {
               )}
 
               {resStep === 5 && createdReservation && (
-                <div className="space-y-5 text-center py-4">
+                <div data-testid="reservation-success-state" className="space-y-5 text-center py-4">
                   <div className="w-14 h-14 bg-emerald-50 text-health-primary rounded-full flex items-center justify-center mx-auto">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
@@ -851,7 +922,7 @@ export default function MedicineSearch() {
                     <span className="text-xs text-gray-400 uppercase font-black tracking-widest">
                       Reservation Created
                     </span>
-                    <h4 className="text-xl font-black text-gray-900">{createdReservation.id}</h4>
+                    <h4 data-testid="created-reservation-id" className="text-xl font-black text-gray-900">{createdReservation.id}</h4>
                   </div>
 
                   <div className="border border-gray-250 rounded-xl p-4 bg-gray-50/50 max-w-sm mx-auto text-xs space-y-2">
@@ -889,6 +960,7 @@ export default function MedicineSearch() {
               {resStep < 5 ? (
                 <button
                   type="button"
+                  data-testid="confirm-reservation-btn"
                   disabled={resLoading}
                   onClick={handleConfirmReservation}
                   className="bg-health-primary hover:bg-health-secondary text-white px-5 py-2 rounded-lg text-xs font-bold transition-colors focus:outline-none flex items-center justify-center disabled:opacity-50"

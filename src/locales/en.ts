@@ -259,7 +259,6 @@ export const en = {
   'error.cancelReservation': 'We couldn\'t cancel this reservation. It may already be processed.',
   'error.createReminder': 'Unable to save your medication reminder. Please try again.',
   'error.deleteReminder': 'We couldn\'t delete this reminder. Please try again.',
-  'error.markTakenFailed': 'We couldn\'t mark this dose as taken. Please try again.',
   'error.searchFailed': 'We couldn\'t complete your search. Please check your connection and try again.',
   'error.locationUnavailable': 'We couldn\'t determine your location. Search results may not be nearby.',
   'error.prescriptionRequired': 'A valid prescription is required for this medicine. Please upload one.',

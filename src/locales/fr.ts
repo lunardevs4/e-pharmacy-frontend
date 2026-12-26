@@ -261,7 +261,6 @@ export const fr: Record<keyof typeof en, string> = {
   'error.cancelReservation': 'Impossible d\'annuler cette réservation. Elle est peut-être déjà traitée.',
   'error.createReminder': 'Impossible d\'enregistrer votre rappel de médicament. Veuillez réessayer.',
   'error.deleteReminder': 'Impossible de supprimer ce rappel. Veuillez réessayer.',
-  'error.markTakenFailed': 'Impossible de marquer cette dose comme prise. Veuillez réessayer.',
   'error.searchFailed': 'Impossible d\'effectuer votre recherche. Vérifiez votre connexion et réessayez.',
   'error.locationUnavailable': 'Impossible de déterminer votre position. Les résultats de recherche peuvent être éloignés.',
   'error.prescriptionRequired': 'Une ordonnance valide est requise pour ce médicament. Veuillez en téléverser une.',

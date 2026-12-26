@@ -660,7 +660,6 @@ export const MedicineApi = {
       endDate: item.endDate,
       notes: item.notes || '',
       isActive: item.isActive !== false,
-      lastTaken: item.lastTaken,
       nextDose: item.nextDose,
       pharmacistInstructions: item.pharmacistInstructions || '',
     }))
@@ -695,11 +694,6 @@ export const MedicineApi = {
 
   deleteReminder: async (id: string): Promise<boolean> => {
     await apiClient.delete(`/reminders/schedules/${id}`)
-    return true
-  },
-
-  markReminderLogTaken: async (id: string): Promise<boolean> => {
-    await apiClient.patch(`/reminders/logs/${id}/complete`)
     return true
   },
 
