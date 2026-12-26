@@ -35,6 +35,7 @@ interface PharmacyDashboardAuditLog {
 export default function PharmacyDashboard() {
   const { user } = useAuthStore()
   const { t, formatStatus } = useLanguageStore()
+  const isOwner = user?.role === 'PHARMACY' || user?.role === 'PHARMACY_OWNER'
   const [reservations, setReservations] = useState<PharmacyDashboardReservation[]>([])
   const [inventory, setInventory] = useState<any[]>([])
   const [auditLogs, setAuditLogs] = useState<PharmacyDashboardAuditLog[]>([])
@@ -53,7 +54,7 @@ export default function PharmacyDashboard() {
 
         const [data, pharmacyAuditLogs] = await Promise.all([
           MedicineApi.getPharmacyDashboardData(pharmacyId),
-          PharmacyApi.getAuditLogs(pharmacyId, 5),
+          isOwner ? PharmacyApi.getAuditLogs(pharmacyId, 5) : Promise.resolve([]),
         ])
         const mappedReservations = (data.reservations || []).map((item: any) => ({
           id: item.id,
@@ -292,6 +293,7 @@ export default function PharmacyDashboard() {
             </div>
           </div>
 
+          {isOwner && (
             <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
               <div className="flex justify-between items-center pb-2 border-b border-gray-105">
                 <div className="flex items-center space-x-2">
@@ -311,6 +313,7 @@ export default function PharmacyDashboard() {
                 ))}
               </div>
             </div>
+          )}
           </div>
 
           <div className="space-y-4 sm:space-y-6">
